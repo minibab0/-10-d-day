@@ -1,38 +1,1590 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <title>농구 (수학 포물선 게임)</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EmbedTube — YouTube 임베드 플레이어</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --surface-hover: #242424;
+      --border: #2c2c2c;
+      --text: #f1f1f1;
+      --text-muted: #a0a0a0;
+      --accent: #ff2e2e;
+      --accent-hover: #d92222;
+      --blue: #3ea6ff;
+      --green: #2ecc71;
+      --warn-bg: #2b2110;
+      --warn-border: #6b4e16;
+      --warn-text: #f5c96b;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* 상단 헤더 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 15, 15, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+
+    .search-form {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input-wrap input {
+      width: 100%;
+      padding: 10px 36px 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #121212;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-input-wrap input:focus {
+      border-color: var(--blue);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px;
+      display: none;
+    }
+
+    .clear-btn.visible { display: block; }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    button:hover { background: var(--surface-hover); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 18px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-active {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: rgba(62, 166, 255, 0.12);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .status-dot.connected { background: var(--green); }
+
+    /* 메인 컨테이너 */
+    .page {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px 20px 48px;
+    }
+
+    /* 경고 / 안내 배너 */
+    .banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .banner.visible { display: flex; }
+
+    /* 필터 바 */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    select {
+      background: #121212;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .quota-badge {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: #121212;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* 상태 메시지 */
+    .status-line {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      min-height: 20px;
+    }
+    .status-line.error { color: #ff7675; }
+
+    /* 2단 레이아웃 */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 20px;
+      align-items: start;
+    }
+    .workspace.theater {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* 플레이어 영역 */
+    .player-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .video-box {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      background: #000;
+    }
+
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    .video-placeholder strong {
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    .video-box iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+    }
+    .video-box iframe.active { display: block; }
+
+    .player-meta {
+      padding: 14px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .player-meta.active { display: flex; }
+
+    .player-title {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .player-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .player-channel {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .player-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* 검색 결과 그리드 */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #444;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #111;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-info {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .card-actions button {
+      flex: 1;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .load-more-wrap {
+      text-align: center;
+      margin-top: 20px;
+      display: none;
+    }
+    .load-more-wrap.visible { display: block; }
+
+    /* 사이드바 (대기열 / 즐겨찾기 / 시청 기록) */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 12px 6px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .sidebar-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-list {
+      max-height: 540px;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mini-item {
+      display: flex;
+      gap: 10px;
+      padding: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      align-items: center;
+      transition: background 0.15s;
+    }
+
+    .mini-item:hover { background: var(--surface-hover); }
+    .mini-item.playing {
+      background: rgba(255, 46, 46, 0.12);
+      border: 1px solid rgba(255, 46, 46, 0.35);
+    }
+
+    .mini-thumb {
+      width: 84px;
+      height: 48px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #111;
+      flex-shrink: 0;
+    }
+
+    .mini-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mini-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-channel {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-remove {
+      padding: 4px 7px;
+      font-size: 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+    }
+    .mini-remove:hover { color: #ff7675; background: rgba(255, 255, 255, 0.06); }
+
+    .empty-state {
+      padding: 32px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* 설정 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: #1b1b1b;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 { margin: 0; font-size: 17px; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label { font-size: 13px; font-weight: 600; }
+    .field small { font-size: 12px; color: var(--text-muted); }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #111;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* 토스트 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2a2a2a;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
 </head>
 <body>
-    <div id="game-container">
-        <div id="header">
-            <h1 id="game-title">농구</h1>
-            <div id="level-display">STAGE: <span id="currentLevel">1</span> / 5</div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" title="맨 위로 이동">
+        <span class="brand-badge">EMBED</span>
+        <span>EmbedTube</span>
+      </div>
+
+      <form class="search-form" id="searchForm">
+        <div class="search-input-wrap">
+          <input
+            type="text"
+            id="queryInput"
+            placeholder="검색어 또는 유튜브 링크(일반·쇼츠·라이브·재생목록) 입력... (단축키 /)"
+            autocomplete="off"
+          >
+          <button type="button" id="clearQueryBtn" class="clear-btn" aria-label="입력 지우기">✕</button>
         </div>
-        
-        <canvas id="gameCanvas" width="800" height="400"></canvas>
-        
-        <div id="equation-viewer">현재 식: <span id="equationText">계산 중...</span></div>
-        
-        <div id="controls">
-            <div class="control-group">
-                <label>중앙축 (p): <span id="valP">15.000</span></label>
-                <input type="range" id="sliderP" min="10" max="40" step="0.001" value="15">
-            </div>
-            <div class="control-group">
-                <label>최고 높이 (q): <span id="valQ">15.000</span></label>
-                <input type="range" id="sliderQ" min="5" max="25" step="0.001" value="15">
-            </div>
-            <div class="control-group">
-                <label>곡률 (a): <span id="valA">-0.100</span></label>
-                <input type="range" id="sliderA" min="-0.2" max="-0.02" step="0.001" value="-0.1">
-            </div>
-            <button id="shootBtn">발사!</button>
-        </div>
-        <div id="message">슬라이더를 움직여 전체 궤도를 확인하세요!</div>
+        <button type="submit" class="btn-primary">검색 / 재생</button>
+      </form>
+
+      <button type="button" id="openSettingsBtn">
+        <span id="apiDot" class="status-dot"></span>
+        <span>설정</span>
+      </button>
     </div>
-    <script src="script.js"></script>
+  </header>
+
+  <main class="page">
+    <div id="fileProtocolBanner" class="banner">
+      <span>⚠️ 현재 로컬 파일(<code>file://</code>)로 열려 있습니다. 일부 영상에서 유튜브 임베드 오류(Error 153 등)가 날 수 있으니 <strong>GitHub Pages</strong>나 웹 서버 환경에서 실행하는 것을 권장합니다.</span>
+      <button type="button" id="dismissBannerBtn">닫기</button>
+    </div>
+
+    <section class="filter-bar" aria-label="검색 필터">
+      <div class="filter-group">
+        <label>
+          정렬
+          <select id="orderSelect">
+            <option value="relevance">관련성순</option>
+            <option value="date">최신순</option>
+            <option value="viewCount">조회수순</option>
+          </select>
+        </label>
+
+        <label>
+          길이
+          <select id="durationSelect">
+            <option value="any">전체 길이</option>
+            <option value="short">짧은 영상 (4분 미만)</option>
+            <option value="medium">중간 (4~20분)</option>
+            <option value="long">긴 영상 (20분 이상)</option>
+          </select>
+        </label>
+
+        <label class="checkbox-label" title="외부 사이트 재생(퍼가기)이 허용된 영상만 검색합니다">
+          <input type="checkbox" id="embeddableCheckbox" checked>
+          <span>임베드 가능 영상만</span>
+        </label>
+      </div>
+
+      <div id="quotaBadge" class="quota-badge" title="이 브라우저 기준 오늘 실행한 신규 검색 요청 수 (캐시 제외)">
+        오늘 검색: 0회 (약 0 / 10,000 유닛)
+      </div>
+    </section>
+
+    <div id="statusLine" class="status-line"></div>
+
+    <div id="workspace" class="workspace">
+      <section class="main-col">
+        <div class="player-section">
+          <div class="video-box">
+            <div id="videoPlaceholder" class="video-placeholder">
+              <strong>재생할 영상을 선택하거나 유튜브 링크를 입력하세요</strong>
+              <span>상단 검색창에 키워드를 입력하거나, 오른쪽 위 [설정]에서 YouTube API 키를 등록해 검색할 수 있습니다.</span>
+            </div>
+            <iframe
+              id="playerFrame"
+              title="YouTube video player"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <div id="playerMeta" class="player-meta">
+            <div id="playerTitle" class="player-title"></div>
+            <div class="player-sub">
+              <div id="playerChannel" class="player-channel"></div>
+              <div class="player-actions">
+                <button type="button" id="prevQueueBtn" title="대기열 이전 영상">⏮ 이전</button>
+                <button type="button" id="nextQueueBtn" title="대기열 다음 영상">⏭ 다음</button>
+                <button type="button" id="loopToggleBtn" title="현재 영상 반복 재생">🔁 반복</button>
+                <button type="button" id="bookmarkCurrentBtn" title="즐겨찾기 추가/해제">☆ 즐겨찾기</button>
+                <button type="button" id="theaterToggleBtn" title="플레이어 넓게 보기">🖥 넓은 화면</button>
+                <button type="button" id="copyLinkBtn" title="원본 유튜브 링크 복사">🔗 링크 복사</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2 id="resultsHeading" class="section-title">검색 결과</h2>
+        </div>
+
+        <div id="resultsGrid" class="results-grid"></div>
+
+        <div id="loadMoreWrap" class="load-more-wrap">
+          <button type="button" id="loadMoreBtn">결과 더 보기 (+100 유닛)</button>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="재생 목록 및 기록">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="queue">대기열 (<span id="queueCount">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="bookmarks">즐겨찾기 (<span id="bookmarkCount">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="history">기록 (<span id="historyCount">0</span>)</button>
+        </div>
+        <div class="sidebar-toolbar">
+          <span id="sidebarDesc">클릭해 바로 재생</span>
+          <button type="button" id="clearTabBtn" style="padding: 4px 8px; font-size: 11.5px;">비우기</button>
+        </div>
+        <div id="sidebarList" class="sidebar-list"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 설정 모달 -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settingsTitle">설정</h2>
+        <button type="button" id="closeSettingsBtn">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="apiKeyInput">YouTube Data API v3 키</label>
+        <div class="input-row">
+          <input type="password" id="apiKeyInput" placeholder="AIza... 형식의 API 키 입력">
+          <button type="button" id="toggleKeyVisBtn">보기</button>
+        </div>
+        <small>키는 이 브라우저의 localStorage에만 저장되며, 코드나 외부 서버로 전송되지 않습니다.</small>
+      </div>
+
+      <div class="field">
+        <label class="checkbox-label">
+          <input type="checkbox" id="privacyModeCheckbox">
+          <span>개인정보 보호 강화 임베드 사용 (youtube-nocookie.com)</span>
+        </label>
+        <small>학교 네트워크에서 재생이 안 될 경우 체크를 해제하고 기본 모드(youtube.com/embed)를 사용하세요.</small>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="deleteKeyBtn" style="color: #ff7675;">키 삭제</button>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="cancelSettingsBtn">취소</button>
+          <button type="button" id="saveSettingsBtn" class="btn-primary" style="border-radius: 8px; padding: 8px 16px;">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const KEYS = {
+        apiKey: 'embedtube_api_key',
+        settings: 'embedtube_settings',
+        history: 'embedtube_history',
+        bookmarks: 'embedtube_bookmarks',
+        queue: 'embedtube_queue',
+        usage: 'embedtube_usage'
+      };
+
+      const htmlParser = new DOMParser();
+
+      const state = {
+        apiKey: '',
+        settings: {
+          privacyMode: false,
+          embeddableOnly: true
+        },
+        history: [],
+        bookmarks: [],
+        queue: [],
+        currentVideo: null,
+        currentTab: 'queue',
+        loop: false,
+        theater: false,
+        lastQuery: '',
+        nextPageToken: ''
+      };
+
+      // DOM 참조
+      const el = {
+        brandHome: document.getElementById('brandHome'),
+        searchForm: document.getElementById('searchForm'),
+        queryInput: document.getElementById('queryInput'),
+        clearQueryBtn: document.getElementById('clearQueryBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        apiDot: document.getElementById('apiDot'),
+        fileProtocolBanner: document.getElementById('fileProtocolBanner'),
+        dismissBannerBtn: document.getElementById('dismissBannerBtn'),
+        orderSelect: document.getElementById('orderSelect'),
+        durationSelect: document.getElementById('durationSelect'),
+        embeddableCheckbox: document.getElementById('embeddableCheckbox'),
+        quotaBadge: document.getElementById('quotaBadge'),
+        statusLine: document.getElementById('statusLine'),
+        workspace: document.getElementById('workspace'),
+        videoPlaceholder: document.getElementById('videoPlaceholder'),
+        playerFrame: document.getElementById('playerFrame'),
+        playerMeta: document.getElementById('playerMeta'),
+        playerTitle: document.getElementById('playerTitle'),
+        playerChannel: document.getElementById('playerChannel'),
+        prevQueueBtn: document.getElementById('prevQueueBtn'),
+        nextQueueBtn: document.getElementById('nextQueueBtn'),
+        loopToggleBtn: document.getElementById('loopToggleBtn'),
+        bookmarkCurrentBtn: document.getElementById('bookmarkCurrentBtn'),
+        theaterToggleBtn: document.getElementById('theaterToggleBtn'),
+        copyLinkBtn: document.getElementById('copyLinkBtn'),
+        resultsHeading: document.getElementById('resultsHeading'),
+        resultsGrid: document.getElementById('resultsGrid'),
+        loadMoreWrap: document.getElementById('loadMoreWrap'),
+        loadMoreBtn: document.getElementById('loadMoreBtn'),
+        tabBtns: document.querySelectorAll('.tab-btn'),
+        queueCount: document.getElementById('queueCount'),
+        bookmarkCount: document.getElementById('bookmarkCount'),
+        historyCount: document.getElementById('historyCount'),
+        sidebarDesc: document.getElementById('sidebarDesc'),
+        clearTabBtn: document.getElementById('clearTabBtn'),
+        sidebarList: document.getElementById('sidebarList'),
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        cancelSettingsBtn: document.getElementById('cancelSettingsBtn'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+        deleteKeyBtn: document.getElementById('deleteKeyBtn'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        toggleKeyVisBtn: document.getElementById('toggleKeyVisBtn'),
+        privacyModeCheckbox: document.getElementById('privacyModeCheckbox'),
+        toast: document.getElementById('toast')
+      };
+
+      // 안전한 스토리지 유틸
+      function storageGet(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function storageSet(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          // 저장 공간 부족 또는 사생활 보호 모드 무시
+        }
+      }
+
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function decodeHtml(str) {
+        if (!str) return '';
+        const doc = htmlParser.parseFromString(str, 'text/html');
+        return doc.documentElement.textContent || '';
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.toast.classList.remove('show'), 2400);
+      }
+
+      function setStatus(msg, isError = false) {
+        el.statusLine.textContent = msg;
+        el.statusLine.className = isError ? 'status-line error' : 'status-line';
+      }
+
+      // 오늘 API 사용량 추적 (브라우저 로컬 추정치)
+      function getUsage() {
+        const today = getTodayKey();
+        const data = storageGet(KEYS.usage, { date: today, searches: 0, units: 0 });
+        if (data.date !== today) {
+          return { date: today, searches: 0, units: 0 };
+        }
+        return data;
+      }
+
+      function addUsage(units, isSearch = false) {
+        const usage = getUsage();
+        usage.units += units;
+        if (isSearch) usage.searches += 1;
+        storageSet(KEYS.usage, usage);
+        renderUsage();
+      }
+
+      function renderUsage() {
+        const u = getUsage();
+        el.quotaBadge.textContent = `오늘 검색: ${u.searches}회 (추정 ${u.units.toLocaleString()} / 10,000 유닛)`;
+      }
+
+      // 시간 문자열(1m30s, 90 등)을 초로 변환
+      function parseTimeToSeconds(t) {
+        if (!t) return 0;
+        if (/^\d+$/.test(t)) return parseInt(t, 10);
+        const match = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+        if (!match) return 0;
+        const h = parseInt(match[1] || '0', 10);
+        const m = parseInt(match[2] || '0', 10);
+        const s = parseInt(match[3] || '0', 10);
+        return h * 3600 + m * 60 + s;
+      }
+
+      // 유튜브 링크 파서 (일반, youtu.be, 쇼츠, 라이브, 임베드, 재생목록 지원)
+      function parseYouTubeInput(raw) {
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+
+        let candidate = trimmed;
+        if (/^(www\.|m\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//i.test(candidate)) {
+          candidate = 'https://' + candidate;
+        }
+
+        let parsed;
+        try {
+          parsed = new URL(candidate);
+        } catch {
+          return null;
+        }
+
+        const host = parsed.hostname.replace(/^(www\.|m\.)/, '').toLowerCase();
+        const isYT = host === 'youtube.com' || host === 'youtu.be' || host === 'youtube-nocookie.com';
+        if (!isYT) return null;
+
+        let videoId = null;
+        const playlistId = parsed.searchParams.get('list');
+        const startSeconds = parseTimeToSeconds(parsed.searchParams.get('t') || parsed.searchParams.get('start'));
+        const segments = parsed.pathname.split('/').filter(Boolean);
+
+        if (host === 'youtu.be') {
+          videoId = segments[0] || null;
+        } else if (parsed.searchParams.has('v')) {
+          videoId = parsed.searchParams.get('v');
+        } else if (['shorts', 'embed', 'live', 'v'].includes(segments[0])) {
+          videoId = segments[1] || null;
+        }
+
+        const validVideoId = videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId) ? videoId : null;
+        const validPlaylistId = playlistId && /^[a-zA-Z0-9_-]{10,}$/.test(playlistId) ? playlistId : null;
+
+        if (!validVideoId && !validPlaylistId) return null;
+        return { videoId: validVideoId, playlistId: validPlaylistId, startSeconds };
+      }
+
+      function buildEmbedUrl({ videoId, playlistId, startSeconds = 0 }) {
+        const host = state.settings.privacyMode
+          ? 'https://www.youtube-nocookie.com'
+          : 'https://www.youtube.com';
+
+        const params = new URLSearchParams({
+          autoplay: '1',
+          rel: '0'
+        });
+
+        if (videoId) {
+          if (startSeconds > 0) params.set('start', String(startSeconds));
+          if (state.loop) {
+            params.set('loop', '1');
+            params.set('playlist', videoId);
+          } else if (playlistId) {
+            params.set('list', playlistId);
+          }
+          return `${host}/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
+        }
+
+        if (playlistId) {
+          params.set('list', playlistId);
+          return `${host}/embed/videoseries?${params.toString()}`;
+        }
+
+        return '';
+      }
+
+      // 직접 입력한 링크의 제목/채널명 조회 (API 키가 있을 때만, 1유닛 소모)
+      async function fetchVideoMetadata(videoId) {
+        if (!state.apiKey || !videoId) return null;
+        try {
+          const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(videoId)}&key=${encodeURIComponent(state.apiKey)}`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const data = await res.json();
+          addUsage(1, false);
+          const item = data.items && data.items[0];
+          if (!item) return null;
+          return {
+            title: decodeHtml(item.snippet.title),
+            channel: item.snippet.channelTitle,
+            thumb: item.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      // 영상 재생
+      function playVideo(item, { addToHistory = true } = {}) {
+        state.currentVideo = {
+          videoId: item.videoId || null,
+          playlistId: item.playlistId || null,
+          startSeconds: item.startSeconds || 0,
+          title: item.title || (item.videoId ? `YouTube 영상 (${item.videoId})` : 'YouTube 재생목록'),
+          channel: item.channel || 'YouTube',
+          thumb: item.thumb || (item.videoId ? `https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg` : '')
+        };
+
+        const embedUrl = buildEmbedUrl(state.currentVideo);
+        if (!embedUrl) return;
+
+        el.videoPlaceholder.style.display = 'none';
+        el.playerFrame.src = embedUrl;
+        el.playerFrame.classList.add('active');
+        el.playerMeta.classList.add('active');
+        el.playerTitle.textContent = state.currentVideo.title;
+        el.playerChannel.textContent = state.currentVideo.channel;
+
+        if (addToHistory && state.currentVideo.videoId) {
+          state.history = state.history.filter(v => v.videoId !== state.currentVideo.videoId);
+          state.history.unshift({
+            videoId: state.currentVideo.videoId,
+            title: state.currentVideo.title,
+            channel: state.currentVideo.channel,
+            thumb: state.currentVideo.thumb
+          });
+          if (state.history.length > 30) state.history.pop();
+          storageSet(KEYS.history, state.history);
+        }
+
+        updatePlayerControls();
+        renderSidebar();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function updatePlayerControls() {
+        const cur = state.currentVideo;
+        const isBookmarked = Boolean(cur && cur.videoId && state.bookmarks.some(b => b.videoId === cur.videoId));
+        el.bookmarkCurrentBtn.textContent = isBookmarked ? '★ 즐겨찾기됨' : '☆ 즐겨찾기';
+        el.bookmarkCurrentBtn.classList.toggle('btn-active', isBookmarked);
+        el.bookmarkCurrentBtn.disabled = !cur || !cur.videoId;
+
+        el.loopToggleBtn.classList.toggle('btn-active', state.loop);
+        el.theaterToggleBtn.classList.toggle('btn-active', state.theater);
+
+        const qIdx = cur && cur.videoId ? state.queue.findIndex(q => q.videoId === cur.videoId) : -1;
+        el.prevQueueBtn.disabled = state.queue.length === 0 || (qIdx <= 0);
+        el.nextQueueBtn.disabled = state.queue.length === 0 || (qIdx !== -1 && qIdx >= state.queue.length - 1);
+      }
+
+      // 검색 API 오류 메시지 한국어 변환
+      function formatApiError(status, errObj) {
+        const reason = errObj?.errors?.[0]?.reason || '';
+        const message = errObj?.message || '';
+        if (reason === 'quotaExceeded' || reason === 'dailyLimitExceeded') {
+          return '오늘의 YouTube API 무료 할당량을 모두 사용했습니다. (한국 시간 오후 4~5시경 초기화됩니다.)';
+        }
+        if (reason === 'keyInvalid' || message.includes('API key not valid')) {
+          return 'API 키가 올바르지 않습니다. 오른쪽 위 [설정]에서 키를 다시 확인해 주세요.';
+        }
+        if (reason === 'accessNotConfigured') {
+          return 'Google Cloud 프로젝트에서 YouTube Data API v3가 활성화되지 않았습니다.';
+        }
+        if (status === 403) {
+          return `권한 오류(403): API 키 도메인 제한 또는 설정을 확인해 주세요. (${message})`;
+        }
+        return `검색 실패 (${status}): ${message || '네트워크 오류가 발생했습니다.'}`;
+      }
+
+      // YouTube Data API v3 검색
+      async function searchYouTube(query, isLoadMore = false) {
+        if (!state.apiKey) {
+          setStatus('검색하려면 먼저 오른쪽 위 [설정]에서 YouTube API 키를 등록해 주세요.', true);
+          openSettings();
+          return;
+        }
+
+        const order = el.orderSelect.value;
+        const duration = el.durationSelect.value;
+        const embeddableOnly = el.embeddableCheckbox.checked;
+        const pageToken = isLoadMore ? state.nextPageToken : '';
+        const cacheKey = `embedtube_cache:${query}|${order}|${duration}|${embeddableOnly}|${pageToken}`;
+
+        // 1. 세션 캐시 확인 (할당량 절약)
+        try {
+          const cachedRaw = sessionStorage.getItem(cacheKey);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            state.lastQuery = query;
+            state.nextPageToken = cached.nextPageToken || '';
+            renderResults(cached.items, isLoadMore);
+            el.resultsHeading.textContent = `"${query}" 검색 결과 (캐시 불러옴)`;
+            setStatus(`저장된 검색 결과를 불러왔습니다. (API 할당량 소모 없음)`);
+            return;
+          }
+        } catch {
+          // sessionStorage 접근 불가 시 무시
+        }
+
+        setStatus(isLoadMore ? '추가 결과를 불러오는 중...' : `"${query}" 검색 중...`);
+        el.loadMoreBtn.disabled = true;
+
+        const params = new URLSearchParams({
+          part: 'snippet',
+          type: 'video',
+          maxResults: '12',
+          q: query,
+          order,
+          key: state.apiKey
+        });
+
+        if (duration !== 'any') params.set('videoDuration', duration);
+        if (embeddableOnly) params.set('videoEmbeddable', 'true');
+        if (pageToken) params.set('pageToken', pageToken);
+
+        try {
+          const res = await fetch(`https://www.googleapis.com/youtube/v3/search?${params.toString()}`);
+          const data = await res.json();
+
+          if (!res.ok) {
+            throw new Error(formatApiError(res.status, data.error));
+          }
+
+          addUsage(100, true);
+
+          const items = (data.items || [])
+            .filter(item => item.id && item.id.videoId)
+            .map(item => ({
+              videoId: item.id.videoId,
+              title: decodeHtml(item.snippet.title),
+              channel: item.snippet.channelTitle,
+              publishedAt: formatDate(item.snippet.publishedAt),
+              thumb: item.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${item.id.videoId}/mqdefault.jpg`
+            }));
+
+          state.lastQuery = query;
+          state.nextPageToken = data.nextPageToken || '';
+
+          try {
+            sessionStorage.setItem(cacheKey, JSON.stringify({ items, nextPageToken: state.nextPageToken }));
+          } catch {
+            // 캐시 저장 실패 무시
+          }
+
+          renderResults(items, isLoadMore);
+          el.resultsHeading.textContent = `"${query}" 검색 결과`;
+          setStatus(items.length > 0 ? `${items.length}개의 영상을 불러왔습니다.` : '검색 결과가 없습니다.');
+        } catch (err) {
+          setStatus(err.message || '검색 중 오류가 발생했습니다.', true);
+        } finally {
+          el.loadMoreBtn.disabled = false;
+        }
+      }
+
+      // 검색 결과 렌더링 (XSS 안전)
+      function renderResults(items, append = false) {
+        if (!append) el.resultsGrid.innerHTML = '';
+
+        if (!append && items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.style.gridColumn = '1 / -1';
+          empty.textContent = '조건에 맞는 영상이 없습니다. 검색어나 필터를 바꿔 보세요.';
+          el.resultsGrid.appendChild(empty);
+          el.loadMoreWrap.classList.remove('visible');
+          return;
+        }
+
+        items.forEach(item => {
+          const card = document.createElement('article');
+          card.className = 'card';
+          card.addEventListener('click', () => playVideo(item));
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'thumb-wrap';
+          const img = document.createElement('img');
+          img.src = item.thumb;
+          img.alt = item.title;
+          img.loading = 'lazy';
+          img.onerror = () => { img.style.display = 'none'; };
+          thumbWrap.appendChild(img);
+
+          const body = document.createElement('div');
+          body.className = 'card-body';
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'card-title';
+          titleEl.textContent = item.title;
+
+          const infoEl = document.createElement('div');
+          infoEl.className = 'card-info';
+          infoEl.textContent = item.publishedAt ? `${item.channel} · ${item.publishedAt}` : item.channel;
+
+          const actions = document.createElement('div');
+          actions.className = 'card-actions';
+
+          const addQueueBtn = document.createElement('button');
+          addQueueBtn.type = 'button';
+          addQueueBtn.textContent = '+ 대기열';
+          addQueueBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            addToQueue(item);
+          });
+
+          const bmBtn = document.createElement('button');
+          bmBtn.type = 'button';
+          bmBtn.textContent = state.bookmarks.some(b => b.videoId === item.videoId) ? '★ 저장됨' : '☆ 저장';
+          bmBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleBookmark(item);
+            bmBtn.textContent = state.bookmarks.some(b => b.videoId === item.videoId) ? '★ 저장됨' : '☆ 저장';
+          });
+
+          actions.append(addQueueBtn, bmBtn);
+          body.append(titleEl, infoEl, actions);
+          card.append(thumbWrap, body);
+          el.resultsGrid.appendChild(card);
+        });
+
+        el.loadMoreWrap.classList.toggle('visible', Boolean(state.nextPageToken));
+      }
+
+      // 대기열 / 즐겨찾기 관리
+      function addToQueue(item) {
+        if (state.queue.some(q => q.videoId === item.videoId)) {
+          showToast('이미 대기열에 있는 영상입니다.');
+          return;
+        }
+        state.queue.push({
+          videoId: item.videoId,
+          title: item.title,
+          channel: item.channel,
+          thumb: item.thumb
+        });
+        storageSet(KEYS.queue, state.queue);
+        updatePlayerControls();
+        renderSidebar();
+        showToast('대기열에 추가했습니다.');
+      }
+
+      function toggleBookmark(item) {
+        if (!item || !item.videoId) return;
+        const exists = state.bookmarks.some(b => b.videoId === item.videoId);
+        if (exists) {
+          state.bookmarks = state.bookmarks.filter(b => b.videoId !== item.videoId);
+          showToast('즐겨찾기에서 제거했습니다.');
+        } else {
+          state.bookmarks.unshift({
+            videoId: item.videoId,
+            title: item.title,
+            channel: item.channel,
+            thumb: item.thumb
+          });
+          showToast('즐겨찾기에 저장했습니다.');
+        }
+        storageSet(KEYS.bookmarks, state.bookmarks);
+        updatePlayerControls();
+        renderSidebar();
+      }
+
+      // 사이드바 렌더링
+      function renderSidebar() {
+        el.queueCount.textContent = String(state.queue.length);
+        el.bookmarkCount.textContent = String(state.bookmarks.length);
+        el.historyCount.textContent = String(state.history.length);
+
+        const listMap = {
+          queue: { items: state.queue, desc: '순서대로 재생할 영상 목록' },
+          bookmarks: { items: state.bookmarks, desc: '저장해 둔 즐겨찾기' },
+          history: { items: state.history, desc: '최근 시청한 영상 (최대 30개)' }
+        };
+
+        const current = listMap[state.currentTab];
+        el.sidebarDesc.textContent = current.desc;
+        el.sidebarList.innerHTML = '';
+
+        if (current.items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = '아직 등록된 영상이 없습니다.';
+          el.sidebarList.appendChild(empty);
+          return;
+        }
+
+        current.items.forEach((item, index) => {
+          const row = document.createElement('div');
+          row.className = 'mini-item';
+          if (state.currentVideo && state.currentVideo.videoId === item.videoId) {
+            row.classList.add('playing');
+          }
+          row.addEventListener('click', () => playVideo(item));
+
+          const img = document.createElement('img');
+          img.className = 'mini-thumb';
+          img.src = item.thumb || `https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`;
+          img.alt = item.title;
+          img.onerror = () => { img.style.visibility = 'hidden'; };
+
+          const text = document.createElement('div');
+          text.className = 'mini-text';
+
+          const title = document.createElement('div');
+          title.className = 'mini-title';
+          title.textContent = item.title;
+
+          const ch = document.createElement('div');
+          ch.className = 'mini-channel';
+          ch.textContent = item.channel;
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'mini-remove';
+          removeBtn.textContent = '✕';
+          removeBtn.title = '삭제';
+          removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            current.items.splice(index, 1);
+            storageSet(KEYS[state.currentTab], current.items);
+            updatePlayerControls();
+            renderSidebar();
+          });
+
+          text.append(title, ch);
+          row.append(img, text, removeBtn);
+          el.sidebarList.appendChild(row);
+        });
+      }
+
+      // 설정 모달
+      function openSettings() {
+        el.apiKeyInput.value = state.apiKey;
+        el.apiKeyInput.type = 'password';
+        el.toggleKeyVisBtn.textContent = '보기';
+        el.privacyModeCheckbox.checked = state.settings.privacyMode;
+        el.settingsModal.classList.add('open');
+      }
+
+      function closeSettings() {
+        el.settingsModal.classList.remove('open');
+      }
+
+      function updateApiIndicator() {
+        el.apiDot.classList.toggle('connected', Boolean(state.apiKey));
+      }
+
+      // 검색/링크 입력 제출 처리
+      async function handleSubmit(e) {
+        e.preventDefault();
+        const raw = el.queryInput.value.trim();
+        if (!raw) return;
+
+        const parsed = parseYouTubeInput(raw);
+        if (parsed) {
+          setStatus(parsed.playlistId && !parsed.videoId ? '유튜브 재생목록을 불러옵니다.' : '유튜브 링크를 인식해 바로 재생합니다.');
+          let meta = null;
+          if (parsed.videoId && state.apiKey) {
+            meta = await fetchVideoMetadata(parsed.videoId);
+          }
+          playVideo({
+            videoId: parsed.videoId,
+            playlistId: parsed.playlistId,
+            startSeconds: parsed.startSeconds,
+            title: meta?.title || (parsed.videoId ? `직접 입력한 영상 (${parsed.videoId})` : '유튜브 재생목록'),
+            channel: meta?.channel || '직접 링크 재생',
+            thumb: meta?.thumb
+          });
+          return;
+        }
+
+        searchYouTube(raw, false);
+      }
+
+      // 이벤트 연결
+      el.searchForm.addEventListener('submit', handleSubmit);
+
+      el.queryInput.addEventListener('input', () => {
+        el.clearQueryBtn.classList.toggle('visible', el.queryInput.value.length > 0);
+      });
+
+      el.clearQueryBtn.addEventListener('click', () => {
+        el.queryInput.value = '';
+        el.clearQueryBtn.classList.remove('visible');
+        el.queryInput.focus();
+      });
+
+      el.brandHome.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+      el.loadMoreBtn.addEventListener('click', () => {
+        if (state.lastQuery && state.nextPageToken) {
+          searchYouTube(state.lastQuery, true);
+        }
+      });
+
+      el.embeddableCheckbox.addEventListener('change', () => {
+        state.settings.embeddableOnly = el.embeddableCheckbox.checked;
+        storageSet(KEYS.settings, state.settings);
+      });
+
+      el.loopToggleBtn.addEventListener('click', () => {
+        state.loop = !state.loop;
+        if (state.currentVideo && state.currentVideo.videoId) {
+          playVideo(state.currentVideo, { addToHistory: false });
+        } else {
+          updatePlayerControls();
+        }
+        showToast(state.loop ? '반복 재생을 켰습니다.' : '반복 재생을 껐습니다.');
+      });
+
+      el.theaterToggleBtn.addEventListener('click', () => {
+        state.theater = !state.theater;
+        el.workspace.classList.toggle('theater', state.theater);
+        updatePlayerControls();
+      });
+
+      el.bookmarkCurrentBtn.addEventListener('click', () => {
+        if (state.currentVideo) toggleBookmark(state.currentVideo);
+      });
+
+      el.copyLinkBtn.addEventListener('click', async () => {
+        if (!state.currentVideo) return;
+        const url = state.currentVideo.videoId
+          ? `https://www.youtube.com/watch?v=${state.currentVideo.videoId}`
+          : `https://www.youtube.com/playlist?list=${state.currentVideo.playlistId}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('유튜브 링크를 복사했습니다.');
+        } catch {
+          showToast('링크 복사에 실패했습니다.');
+        }
+      });
+
+      el.prevQueueBtn.addEventListener('click', () => {
+        if (!state.queue.length || !state.currentVideo) return;
+        const idx = state.queue.findIndex(q => q.videoId === state.currentVideo.videoId);
+        if (idx > 0) playVideo(state.queue[idx - 1]);
+      });
+
+      el.nextQueueBtn.addEventListener('click', () => {
+        if (!state.queue.length) return;
+        const idx = state.currentVideo ? state.queue.findIndex(q => q.videoId === state.currentVideo.videoId) : -1;
+        if (idx === -1) {
+          playVideo(state.queue[0]);
+        } else if (idx < state.queue.length - 1) {
+          playVideo(state.queue[idx + 1]);
+        }
+      });
+
+      el.tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.currentTab = btn.dataset.tab;
+          el.tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+          renderSidebar();
+        });
+      });
+
+      el.clearTabBtn.addEventListener('click', () => {
+        state[state.currentTab] = [];
+        storageSet(KEYS[state.currentTab], []);
+        updatePlayerControls();
+        renderSidebar();
+        showToast('목록을 비웠습니다.');
+      });
+
+      // 설정 모달 이벤트
+      el.openSettingsBtn.addEventListener('click', openSettings);
+      el.closeSettingsBtn.addEventListener('click', closeSettings);
+      el.cancelSettingsBtn.addEventListener('click', closeSettings);
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) closeSettings();
+      });
+
+      el.toggleKeyVisBtn.addEventListener('click', () => {
+        const isPw = el.apiKeyInput.type === 'password';
+        el.apiKeyInput.type = isPw ? 'text' : 'password';
+        el.toggleKeyVisBtn.textContent = isPw ? '숨기기' : '보기';
+      });
+
+      el.saveSettingsBtn.addEventListener('click', () => {
+        state.apiKey = el.apiKeyInput.value.trim();
+        state.settings.privacyMode = el.privacyModeCheckbox.checked;
+        storageSet(KEYS.apiKey, state.apiKey);
+        storageSet(KEYS.settings, state.settings);
+        updateApiIndicator();
+        closeSettings();
+        showToast('설정이 저장되었습니다.');
+        if (state.apiKey) setStatus('API 키가 준비되었습니다. 검색어나 링크를 입력하세요.');
+      });
+
+      el.deleteKeyBtn.addEventListener('click', () => {
+        state.apiKey = '';
+        el.apiKeyInput.value = '';
+        try { localStorage.removeItem(KEYS.apiKey); } catch {}
+        updateApiIndicator();
+        showToast('저장된 API 키를 삭제했습니다.');
+      });
+
+      el.dismissBannerBtn.addEventListener('click', () => {
+        el.fileProtocolBanner.classList.remove('visible');
+      });
+
+      // 단축키: '/'로 검색창 포커스, 'Esc'로 모달 닫기
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && el.settingsModal.classList.contains('open')) {
+          closeSettings();
+          return;
+        }
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          el.queryInput.focus();
+        }
+      });
+
+      // 초기화
+      function init() {
+        state.apiKey = storageGet(KEYS.apiKey, '');
+        state.settings = Object.assign(state.settings, storageGet(KEYS.settings, {}));
+        state.history = storageGet(KEYS.history, []);
+        state.bookmarks = storageGet(KEYS.bookmarks, []);
+        state.queue = storageGet(KEYS.queue, []);
+
+        el.embeddableCheckbox.checked = state.settings.embeddableOnly;
+        updateApiIndicator();
+        renderUsage();
+        renderSidebar();
+        updatePlayerControls();
+
+        if (window.location.protocol === 'file:') {
+          el.fileProtocolBanner.classList.add('visible');
+        }
+
+        if (!state.apiKey) {
+          setStatus('오른쪽 위 [설정]에서 YouTube API 키를 등록하면 검색 기능을 사용할 수 있습니다. (링크 직접 재생은 키 없이 가능)');
+        }
+      }
+
+      init();
+    })();
+  </script>
 </body>
 </html>
